@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MaisonApp</title>
+<link rel="manifest" href="data:application/json,{}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MaisonApp">
+<meta name="theme-color" content="#1D9E75">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #f5f4f0;
+  color: #1a1a1a;
+}
+
+/* ── LAYOUT ── */
+.screen { display: none; flex-direction: column; height: 100dvh; max-width: 480px; margin: 0 auto; background: #fff; }
+.screen.active { display: flex; }
+
+/* ── LOGIN ── */
+#screen-login { align-items: center; justify-content: center; padding: 32px 24px; gap: 14px; }
+.login-logo { width: 64px; height: 64px; background: #1D9E75; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.login-logo i { font-size: 34px; color: #fff; }
+.login-title { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+.login-sub { font-size: 14px; color: #888; text-align: center; }
+.login-form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.login-error { font-size: 13px; color: #E24B4A; text-align: center; min-height: 18px; }
+.login-footer { font-size: 13px; color: #888; text-align: center; }
+.login-footer span { color: #1D9E75; cursor: pointer; }
+.tag-sync { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 4px 12px; border-radius: 12px; background: #E1F5EE; color: #0F6E56; margin-top: 4px; }
+
+/* ── APP SHELL ── */
+#screen-app { overflow: hidden; }
+.app-header { padding: 14px 16px 10px; border-bottom: 0.5px solid rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.app-title { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+.app-user { width: 34px; height: 34px; border-radius: 50%; background: #1D9E75; display: flex; align-items: center; justify-content: center; color: #E1F5EE; font-size: 12px; font-weight: 600; cursor: pointer; }
+.tab-bar { display: flex; border-bottom: 0.5px solid rgba(0,0,0,0.1); flex-shrink: 0; }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 7px; font-size: 11px; color: #999; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; user-select: none; }
+.tab i { font-size: 22px; }
+.tab.active { color: #1D9E75; border-bottom-color: #1D9E75; }
+
+/* ── PAGES ── */
+.pages { flex: 1; overflow: hidden; position: relative; }
+.page { display: none; position: absolute; inset: 0; overflow-y: auto; padding: 16px; -webkit-overflow-scrolling: touch; }
+.page.active { display: block; }
+
+/* ── COMPONENTS ── */
+.section-label { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 10px; }
+.card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+.card-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.card-title i { font-size: 18px; color: #1D9E75; }
+
+/* Freezer tabs */
+.freezer-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.freezer-tab { padding: 6px 16px; border-radius: 20px; font-size: 13px; border: 0.5px solid rgba(0,0,0,0.15); cursor: pointer; background: transparent; color: #1a1a1a; transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
+.freezer-tab.active { background: #1D9E75; color: #fff; border-color: #1D9E75; }
+
+/* Freezer header + inline rename */
+.freezer-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.freezer-title-text { font-size: 15px; font-weight: 600; flex: 1; }
+.btn-rename { background: none; border: none; cursor: pointer; color: #999; font-size: 17px; padding: 2px; display: flex; }
+.inline-rename { display: none; align-items: center; gap: 6px; margin-bottom: 10px; }
+.inline-rename input { font-size: 14px; padding: 6px 10px; flex: 1; }
+.btn-ok { background: #1D9E75; color: #fff; padding: 7px 14px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.btn-cancel { background: #f0f0f0; color: #1a1a1a; padding: 7px 14px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; white-space: nowrap; }
+
+/* Items */
+.item-list { display: flex; flex-direction: column; }
+.item-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 0.5px solid rgba(0,0,0,0.06); gap: 8px; }
+.item-row:last-child { border-bottom: none; }
+.item-info { flex: 1; min-width: 0; }
+.item-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-meta { font-size: 11px; color: #999; margin-top: 2px; }
+.item-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.item-qty { font-size: 12px; color: #666; background: #f2f2f2; padding: 3px 9px; border-radius: 10px; white-space: nowrap; }
+.btn-icon { width: 30px; height: 30px; border: none; background: none; cursor: pointer; color: #999; font-size: 18px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: background 0.1s; }
+.btn-icon:hover { background: #f5f5f5; }
+.btn-icon.green { color: #1D9E75; }
+.btn-add { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; border: 0.5px dashed rgba(0,0,0,0.2); background: none; cursor: pointer; color: #1D9E75; font-size: 14px; width: 100%; margin-top: 8px; transition: background 0.15s; }
+.btn-add:hover { background: #E1F5EE; }
+.empty-state { color: #999; font-size: 14px; padding: 8px 0; }
+
+/* Rain stats */
+.rain-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.stat-card { background: #f7f7f5; border-radius: 12px; padding: 14px; }
+.stat-label { font-size: 11px; color: #999; margin-bottom: 4px; }
+.stat-value { font-size: 24px; font-weight: 600; color: #1D9E75; line-height: 1; }
+.stat-unit { font-size: 12px; color: #999; margin-top: 2px; }
+
+/* Year nav */
+.year-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.year-nav-btn { background: none; border: 0.5px solid rgba(0,0,0,0.15); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; color: #1a1a1a; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: background 0.12s; }
+.year-nav-btn:hover { background: #f5f5f5; }
+.year-label { font-size: 17px; font-weight: 600; flex: 1; text-align: center; }
+.year-badge { font-size: 12px; color: #0F6E56; background: #E1F5EE; padding: 4px 10px; border-radius: 10px; white-space: nowrap; }
+
+/* Bar chart */
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.bar-month { font-size: 11px; color: #999; width: 26px; text-align: right; flex-shrink: 0; }
+.bar-track { flex: 1; height: 16px; background: #f0f0ee; border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: #5DCAA5; border-radius: 4px; transition: width 0.4s ease; }
+.bar-val { font-size: 11px; width: 40px; color: #999; text-align: right; flex-shrink: 0; }
+
+/* Entries list */
+.entry-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 0.5px solid rgba(0,0,0,0.06); }
+.entry-row:last-child { border-bottom: none; }
+.entry-date { font-size: 13px; color: #888; }
+.entry-val { font-size: 14px; font-weight: 500; }
+
+/* Forms */
+.form-group { margin-bottom: 12px; }
+.form-label { font-size: 12px; color: #888; margin-bottom: 5px; display: block; font-weight: 500; }
+.form-row { display: flex; gap: 8px; }
+.form-row .form-group { flex: 1; }
+input[type=text], input[type=number], input[type=date], input[type=email], input[type=password], select {
+  width: 100%; padding: 10px 12px; border: 0.5px solid rgba(0,0,0,0.18); border-radius: 10px;
+  font-size: 14px; background: #fff; color: #1a1a1a; font-family: inherit; appearance: none;
+}
+input:focus, select:focus { outline: none; border-color: #1D9E75; box-shadow: 0 0 0 3px rgba(29,158,117,0.14); }
+.btn-primary { background: #1D9E75; color: #fff; border: none; border-radius: 12px; padding: 13px 20px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; transition: background 0.15s; }
+.btn-primary:hover { background: #0F6E56; }
+.btn-primary:disabled { background: #a0d4c0; cursor: not-allowed; }
+.btn-danger { background: none; color: #E24B4A; border: 0.5px solid #E24B4A; border-radius: 12px; padding: 12px 20px; font-size: 14px; font-weight: 500; cursor: pointer; width: 100%; transition: all 0.15s; margin-top: 8px; }
+.btn-danger:hover { background: #FCEBEB; }
+
+/* Loading overlay */
+#loading { position: fixed; inset: 0; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 999; }
+.spinner { width: 36px; height: 36px; border: 3px solid #E1F5EE; border-top-color: #1D9E75; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-size: 14px; color: #999; }
+
+/* Modal */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: flex-end; justify-content: center; z-index: 200; backdrop-filter: blur(2px); }
+.modal { background: #fff; border-radius: 22px 22px 0 0; padding: 8px 16px 40px; width: 100%; max-width: 480px; animation: slideUp 0.25s ease; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-handle { width: 40px; height: 4px; background: rgba(0,0,0,0.12); border-radius: 2px; margin: 10px auto 16px; }
+.modal-title { font-size: 17px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 8px; font-weight: 500; }
+.badge-edit { background: #E1F5EE; color: #0F6E56; }
+.badge-add { background: #E6F1FB; color: #185FA5; }
+
+/* Toast */
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #1a1a1a; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 13px; z-index: 500; transition: transform 0.3s ease, opacity 0.3s ease; opacity: 0; white-space: nowrap; }
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* Sync indicator */
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #1D9E75; display: inline-block; margin-left: 6px; transition: background 0.3s; }
+.sync-dot.syncing { background: #EF9F27; animation: pulse 1s infinite; }
+.sync-dot.error { background: #E24B4A; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div style="width:56px;height:56px;background:#1D9E75;border-radius:18px;display:flex;align-items:center;justify-content:center;margin-bottom:4px">
+    <i class="ti ti-home-2" style="font-size:30px;color:#fff"></i>
+  </div>
+  <div class="spinner"></div>
+  <div class="loading-text">Chargement…</div>
+</div>
+
+<!-- LOGIN -->
+<div id="screen-login" class="screen">
+  <div class="login-logo"><i class="ti ti-home-2"></i></div>
+  <div class="login-title">MaisonApp</div>
+  <div class="login-sub">Connectez-vous pour accéder à vos données</div>
+  <div class="login-form">
+    <div class="form-group">
+      <label class="form-label">Adresse e-mail</label>
+      <input type="email" id="login-email" placeholder="vous@exemple.fr" autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mot de passe</label>
+      <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <div class="login-error" id="login-error"></div>
+    <button class="btn-primary" id="btn-login" onclick="doLogin()">Se connecter</button>
+  </div>
+  <div class="login-footer">Pas encore de compte ? <span onclick="doRegister()">Créer un compte</span></div>
+  <div class="tag-sync"><i class="ti ti-shield-check" style="font-size:13px"></i> Données synchronisées sur tous vos appareils</div>
+</div>
+
+<!-- APP -->
+<div id="screen-app" class="screen">
+  <div class="app-header">
+    <div class="app-title">MaisonApp <span class="sync-dot" id="sync-dot" title="Synchronisé"></span></div>
+    <div class="app-user" id="app-user-btn">?</div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab active" onclick="showPage('freezer',this)"><i class="ti ti-snowflake"></i>Congélateur</div>
+    <div class="tab" onclick="showPage('rain',this)"><i class="ti ti-cloud-rain"></i>Pluie</div>
+  </div>
+  <div class="pages">
+
+    <!-- PAGE CONGÉLATEUR -->
+    <div class="page active" id="page-freezer">
+      <div class="freezer-tabs" id="freezer-tabs"></div>
+      <div class="card">
+        <div class="freezer-header">
+          <span class="freezer-title-text" id="freezer-current-name">—</span>
+          <button class="btn-rename" onclick="startRename()" aria-label="Renommer"><i class="ti ti-pencil"></i></button>
+        </div>
+        <div class="inline-rename" id="inline-rename">
+          <input type="text" id="rename-input" placeholder="Nouveau nom">
+          <button class="btn-ok" onclick="confirmRename()">OK</button>
+          <button class="btn-cancel" onclick="cancelRename()">✕</button>
+        </div>
+        <div class="item-list" id="freezer-list"></div>
+        <button class="btn-add" onclick="openItemModal(null)"><i class="ti ti-plus" style="font-size:18px"></i>Ajouter un aliment</button>
+      </div>
+    </div>
+
+    <!-- PAGE PLUIE -->
+    <div class="page" id="page-rain">
+      <div class="rain-stats">
+        <div class="stat-card"><div class="stat-label">Ce mois</div><div class="stat-value" id="rain-month-val">—</div><div class="stat-unit">mm</div></div>
+        <div class="stat-card"><div class="stat-label">Cette année</div><div class="stat-value" id="rain-year-val">—</div><div class="stat-unit">mm</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-plus-circle"></i>Nouvelle mesure</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Hauteur d'eau (mm)</label>
+            <input type="number" id="rain-mm" placeholder="ex: 12" min="0" step="0.1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date</label>
+            <input type="date" id="rain-date">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addRainEntry()">Enregistrer</button>
+      </div>
+      <p class="section-label">Historique mensuel</p>
+      <div class="year-nav">
+        <button class="year-nav-btn" onclick="changeYear(-1)"><i class="ti ti-chevron-left"></i></button>
+        <span class="year-label" id="rain-year-label">2026</span>
+        <span class="year-badge" id="rain-year-badge">— mm</span>
+        <button class="year-nav-btn" onclick="changeYear(1)"><i class="ti ti-chevron-right"></i></button>
+      </div>
+      <div class="card" style="padding:14px 16px 8px"><div id="rain-chart"></div></div>
+      <div style="margin-top:14px">
+        <p class="section-label" style="margin-bottom:8px">Toutes les entrées — <span id="entries-year-label" style="color:#1a1a1a;font-size:11px"></span></p>
+        <div class="card" style="padding:10px 16px">
+          <div id="rain-entries"></div>
+          <div id="rain-entries-empty" style="display:none" class="empty-state">Aucune donnée pour cette année.</div>
+        </div>
+      </div>
+      <div style="height:20px"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL ALIMENT -->
+<div id="modal-item" class="modal-backdrop" style="display:none" onclick="if(event.target===this)closeModal('modal-item')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-item-title">Ajouter un aliment</div>
+    <div class="form-group">
+      <label class="form-label">Nom</label>
+      <input type="text" id="item-name" placeholder="ex: Haricots verts">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Quantité</label>
+        <input type="number" id="item-qty" min="1" value="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Unité</label>
+        <select id="item-unit">
+          <option>sac(s)</option>
+          <option>barquette(s)</option>
+          <option>portion(s)</option>
+          <option>boîte(s)</option>
+          <option>kg</option>
+          <option>litre(s)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Date de congélation</label>
+      <input type="date" id="item-date">
+    </div>
+    <button class="btn-primary" id="btn-save-item" onclick="saveItem()">Ajouter</button>
+    <button class="btn-danger" id="btn-delete-item" style="display:none" onclick="deleteItemFromModal()"><i class="ti ti-trash" style="font-size:15px;vertical-align:-2px"></i> Supprimer cet aliment</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getDatabase, ref, set, get, update, remove, onValue, push }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA4FbmVEQTxliXDOLGAsYrT37qM9zvxLzs",
+  authDomain: "maisonapp-7ff08.firebaseapp.com",
+  databaseURL: "https://maisonapp-7ff08-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "maisonapp-7ff08",
+  storageBucket: "maisonapp-7ff08.firebasestorage.app",
+  messagingSenderId: "1078575544593",
+  appId: "1:1078575544593:web:63d1fb73e12a297180f4b0"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+const MONTHS_SHORT = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+
+// ── STATE ──
+let uid = null;
+let activeFreezer = 0;
+let editingItemId = null;
+let rainViewYear = new Date().getFullYear();
+let freezers = [];
+let rainEntries = [];
+let unsubscribeFreezer = null;
+let unsubscribeRain = null;
+
+// ── HELPERS ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+function hideLoading() { document.getElementById('loading').style.display = 'none'; }
+function setSyncState(state) {
+  const dot = document.getElementById('sync-dot');
+  dot.className = 'sync-dot' + (state === 'syncing' ? ' syncing' : state === 'error' ? ' error' : '');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function formatDate(d) {
+  if(!d) return '—';
+  const [y,m,day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+function today() { return new Date().toISOString().split('T')[0]; }
+
+// ── AUTH ──
+window.doLogin = async function() {
+  const email = document.getElementById('login-email').value.trim();
+  const pwd = document.getElementById('login-password').value;
+  const btn = document.getElementById('btn-login');
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+  btn.disabled = true; btn.textContent = 'Connexion…';
+  try {
+    await signInWithEmailAndPassword(auth, email, pwd);
+  } catch(e) {
+    errEl.textContent = 'E-mail ou mot de passe incorrect.';
+    btn.disabled = false; btn.textContent = 'Se connecter';
+  }
+};
+
+window.doRegister = async function() {
+  const email = document.getElementById('login-email').value.trim();
+  const pwd = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+  if(!email || pwd.length < 6) { errEl.textContent = 'Email valide et mot de passe (6 car. min) requis.'; return; }
+  try {
+    await createUserWithEmailAndPassword(auth, email, pwd);
+  } catch(e) {
+    errEl.textContent = 'Erreur : ' + (e.code === 'auth/email-already-in-use' ? 'E-mail déjà utilisé.' : e.message);
+  }
+};
+
+document.getElementById('app-user-btn').addEventListener('click', async () => {
+  if(confirm('Se déconnecter ?')) {
+    unsubscribeFreezer && unsubscribeFreezer();
+    unsubscribeRain && unsubscribeRain();
+    await signOut(auth);
+  }
+});
+
+onAuthStateChanged(auth, user => {
+  hideLoading();
+  if(user) {
+    uid = user.uid;
+    const initials = (user.email || 'U').substring(0,2).toUpperCase();
+    document.getElementById('app-user-btn').textContent = initials;
+    showScreen('app');
+    initData();
+    document.getElementById('rain-date').value = today();
+    document.getElementById('item-date').value = today();
+  } else {
+    uid = null;
+    showScreen('login');
+    const btn = document.getElementById('btn-login');
+    btn.disabled = false; btn.textContent = 'Se connecter';
+  }
+});
+
+// ── DATA INIT ──
+async function initData() {
+  setSyncState('syncing');
+  // Ensure default freezers exist
+  const fSnap = await get(ref(db, `users/${uid}/freezers`));
+  if(!fSnap.exists()) {
+    await set(ref(db, `users/${uid}/freezers`), [
+      { name: 'Congélateur 1', items: {} },
+      { name: 'Congélateur 2', items: {} },
+    ]);
+  }
+  listenFreezer();
+  listenRain();
+}
+
+// ── LISTEN FREEZER ──
+function listenFreezer() {
+  const r = ref(db, `users/${uid}/freezers`);
+  unsubscribeFreezer = onValue(r, snap => {
+    setSyncState('syncing');
+    freezers = snap.exists() ? snap.val() : [{ name:'Congélateur 1', items:{} }, { name:'Congélateur 2', items:{} }];
+    // Normalize: items may be null
+    freezers = freezers.map(f => ({ name: f.name || 'Congélateur', items: f.items || {} }));
+    renderFreezerTabs();
+    renderFreezerItems();
+    setSyncState('ok');
+  }, err => { console.error(err); setSyncState('error'); });
+}
+
+// ── LISTEN RAIN ──
+function listenRain() {
+  const r = ref(db, `users/${uid}/rain`);
+  unsubscribeRain = onValue(r, snap => {
+    setSyncState('syncing');
+    const raw = snap.exists() ? snap.val() : {};
+    rainEntries = Object.entries(raw).map(([id, v]) => ({ id, ...v }));
+    updateRainStats();
+    renderRainChart();
+    renderRainEntries();
+    setSyncState('ok');
+  }, err => { console.error(err); setSyncState('error'); });
+}
+
+// ── FREEZER ──
+window.showPage = function(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+};
+
+function renderFreezerTabs() {
+  document.getElementById('freezer-tabs').innerHTML = freezers.map((f,i) => `
+    <button class="freezer-tab${i===activeFreezer?' active':''}" onclick="switchFreezer(${i})">
+      <i class="ti ti-snowflake" style="font-size:13px"></i>${f.name}
+    </button>`).join('');
+}
+
+window.switchFreezer = function(i) {
+  activeFreezer = i;
+  cancelRename();
+  renderFreezerTabs();
+  renderFreezerItems();
+};
+
+function renderFreezerItems() {
+  const f = freezers[activeFreezer];
+  if(!f) return;
+  document.getElementById('freezer-current-name').textContent = f.name;
+  const items = f.items ? Object.entries(f.items).map(([id,v]) => ({id,...v})) : [];
+  items.sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const list = document.getElementById('freezer-list');
+  if(!items.length) { list.innerHTML = '<div class="empty-state">Congélateur vide</div>'; return; }
+  list.innerHTML = items.map(it => `
+    <div class="item-row">
+      <div class="item-info">
+        <div class="item-name">${it.name}</div>
+        <div class="item-meta">Congelé le ${formatDate(it.date)}</div>
+      </div>
+      <div class="item-right">
+        <span class="item-qty">${it.qty} ${it.unit}</span>
+        <button class="btn-icon green" onclick="openItemModal('${it.id}')" aria-label="Modifier"><i class="ti ti-pencil"></i></button>
+      </div>
+    </div>`).join('');
+}
+
+window.startRename = function() {
+  const el = document.getElementById('inline-rename');
+  el.style.display = 'flex';
+  document.getElementById('rename-input').value = freezers[activeFreezer].name;
+  document.getElementById('rename-input').focus();
+};
+window.cancelRename = function() { document.getElementById('inline-rename').style.display = 'none'; };
+window.confirmRename = async function() {
+  const val = document.getElementById('rename-input').value.trim();
+  if(!val) return;
+  setSyncState('syncing');
+  await update(ref(db, `users/${uid}/freezers/${activeFreezer}`), { name: val });
+  cancelRename();
+  showToast('Congélateur renommé ✓');
+};
+
+window.openItemModal = function(id) {
+  editingItemId = id;
+  const saveBtn = document.getElementById('btn-save-item');
+  const deleteBtn = document.getElementById('btn-delete-item');
+  const titleEl = document.getElementById('modal-item-title');
+  if(id === null) {
+    titleEl.innerHTML = 'Ajouter un aliment <span class="badge badge-add">Nouveau</span>';
+    saveBtn.textContent = 'Ajouter';
+    deleteBtn.style.display = 'none';
+    document.getElementById('item-name').value = '';
+    document.getElementById('item-qty').value = '1';
+    document.getElementById('item-unit').value = 'sac(s)';
+    document.getElementById('item-date').value = today();
+  } else {
+    const item = freezers[activeFreezer].items[id];
+    if(!item) return;
+    titleEl.innerHTML = 'Modifier l\'aliment <span class="badge badge-edit">Modification</span>';
+    saveBtn.textContent = 'Enregistrer';
+    deleteBtn.style.display = 'block';
+    document.getElementById('item-name').value = item.name;
+    document.getElementById('item-qty').value = item.qty;
+    document.getElementById('item-unit').value = item.unit;
+    document.getElementById('item-date').value = item.date || '';
+  }
+  document.getElementById('modal-item').style.display = 'flex';
+  setTimeout(() => document.getElementById('item-name').focus(), 150);
+};
+
+window.saveItem = async function() {
+  const name = document.getElementById('item-name').value.trim();
+  if(!name) { document.getElementById('item-name').focus(); return; }
+  const data = {
+    name,
+    qty: parseInt(document.getElementById('item-qty').value)||1,
+    unit: document.getElementById('item-unit').value,
+    date: document.getElementById('item-date').value,
+  };
+  setSyncState('syncing');
+  if(editingItemId === null) {
+    const newRef = push(ref(db, `users/${uid}/freezers/${activeFreezer}/items`));
+    await set(newRef, data);
+    showToast('Aliment ajouté ✓');
+  } else {
+    await update(ref(db, `users/${uid}/freezers/${activeFreezer}/items/${editingItemId}`), data);
+    showToast('Aliment modifié ✓');
+  }
+  closeModal('modal-item');
+};
+
+window.deleteItemFromModal = async function() {
+  if(!confirm('Supprimer cet aliment ?')) return;
+  setSyncState('syncing');
+  await remove(ref(db, `users/${uid}/freezers/${activeFreezer}/items/${editingItemId}`));
+  closeModal('modal-item');
+  showToast('Aliment supprimé');
+};
+
+// ── RAIN ──
+window.changeYear = function(delta) {
+  rainViewYear += delta;
+  renderRainChart();
+  renderRainEntries();
+};
+
+function updateRainStats() {
+  const now = new Date();
+  const ym = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const mTotal = rainEntries.filter(e=>e.date&&e.date.startsWith(ym)).reduce((s,e)=>s+(e.mm||0),0);
+  const yTotal = rainEntries.filter(e=>e.date&&e.date.startsWith(String(now.getFullYear()))).reduce((s,e)=>s+(e.mm||0),0);
+  document.getElementById('rain-month-val').textContent = mTotal ? Math.round(mTotal) : '—';
+  document.getElementById('rain-year-val').textContent = yTotal ? Math.round(yTotal) : '—';
+}
+
+function renderRainChart() {
+  const yr = rainViewYear;
+  document.getElementById('rain-year-label').textContent = yr;
+  const monthly = Array(12).fill(0);
+  rainEntries.filter(e=>e.date&&e.date.startsWith(String(yr))).forEach(e => {
+    const m = parseInt(e.date.split('-')[1])-1;
+    monthly[m] += (e.mm||0);
+  });
+  const total = monthly.reduce((s,v)=>s+v,0);
+  document.getElementById('rain-year-badge').textContent = total ? Math.round(total)+' mm' : 'Aucune donnée';
+  const max = Math.max(...monthly, 1);
+  const chart = document.getElementById('rain-chart');
+  if(!total) {
+    chart.innerHTML = '<div class="empty-state" style="text-align:center;padding:10px 0">Aucune donnée pour cette année.</div>';
+    return;
+  }
+  chart.innerHTML = monthly.map((v,i) => `
+    <div class="bar-row">
+      <span class="bar-month">${MONTHS_SHORT[i]}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/max*100)}%"></div></div>
+      <span class="bar-val">${v ? Math.round(v)+' mm' : '—'}</span>
+    </div>`).join('');
+}
+
+function renderRainEntries() {
+  const yr = rainViewYear;
+  document.getElementById('entries-year-label').textContent = yr;
+  const entries = rainEntries.filter(e=>e.date&&e.date.startsWith(String(yr))).sort((a,b)=>b.date.localeCompare(a.date));
+  const el = document.getElementById('rain-entries');
+  const empty = document.getElementById('rain-entries-empty');
+  if(!entries.length) { el.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  el.innerHTML = entries.map(e => `
+    <div class="entry-row">
+      <span class="entry-date">${formatDate(e.date)}</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="entry-val">${e.mm} mm</span>
+        <button class="btn-icon" onclick="deleteRainEntry('${e.id}')" aria-label="Supprimer"><i class="ti ti-trash"></i></button>
+      </div>
+    </div>`).join('');
+}
+
+window.addRainEntry = async function() {
+  const mm = parseFloat(document.getElementById('rain-mm').value);
+  const date = document.getElementById('rain-date').value;
+  if(!mm || !date) { showToast('Veuillez renseigner une valeur et une date.'); return; }
+  setSyncState('syncing');
+  const newRef = push(ref(db, `users/${uid}/rain`));
+  await set(newRef, { date, mm });
+  document.getElementById('rain-mm').value = '';
+  rainViewYear = parseInt(date.split('-')[0]);
+  showToast('Mesure enregistrée ✓');
+};
+
+window.deleteRainEntry = async function(id) {
+  if(!confirm('Supprimer cette mesure ?')) return;
+  setSyncState('syncing');
+  await remove(ref(db, `users/${uid}/rain/${id}`));
+  showToast('Mesure supprimée');
+};
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if(e.key==='Enter' && document.getElementById('inline-rename').style.display==='flex') confirmRename();
+});
+</script>
+</body>
+</html>
